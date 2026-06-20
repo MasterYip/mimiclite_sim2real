@@ -107,6 +107,8 @@ class BasePolicy:
             self.action_scale[:] = np.array(action_scale_cfg)
         else:
             raise ValueError(f"Invalid action scale type: {type(action_scale_cfg)}")
+        action_clip_cfg = policy_config.get("action_clip")
+        self.action_clip = None if action_clip_cfg is None else float(action_clip_cfg)
 
         self.init_count = 0
         # Perf metrics dict is reused; initialize early so background threads can record.
@@ -206,6 +208,8 @@ class BasePolicy:
             }
             input_dict.update(next_state_dict)
 
+            if self.action_clip is not None:
+                action = np.clip(action, -self.action_clip, self.action_clip)
             q_target = self.default_dof_angles.copy()
             q_target[self.controlled_joint_indices] += action * self.action_scale
 

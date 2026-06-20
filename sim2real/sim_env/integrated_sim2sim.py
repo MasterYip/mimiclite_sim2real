@@ -242,6 +242,8 @@ class IntegratedPolicyRuntime:
             self.action_scale[:] = np.array(action_scale_cfg)
         else:
             raise ValueError(f"Invalid action scale type: {type(action_scale_cfg)}")
+        action_clip_cfg = self.policy_config.get("action_clip")
+        self.action_clip = None if action_clip_cfg is None else float(action_clip_cfg)
 
         self.init_count = 0
         self.perf_dict: Dict[str, float] = {}
@@ -299,6 +301,8 @@ class IntegratedPolicyRuntime:
             }
             input_dict.update(next_state_dict)
 
+            if self.action_clip is not None:
+                action = np.clip(action, -self.action_clip, self.action_clip)
             q_target = self.default_dof_angles.copy()
             q_target[self.controlled_joint_indices] += action * self.action_scale
             return action, q_target, input_dict
